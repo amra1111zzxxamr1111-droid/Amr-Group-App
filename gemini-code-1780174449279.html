@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بوابة تطبيقات Amr Group الرسمية</title>
+    
+    <!-- تضمين مكتبات Firebase الرسمية المتوافقة مع المتصفحات -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <style>
+        :root {
+            --primary: #1e3c72;
+            --secondary: #2a5298;
+            --accent: #27ae60;
+            --danger: #e74c3c;
+            --dark: #2c3e50;
+            --light: #f8fafc;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #cbd5e1;
+            padding: 15px;
+            color: var(--dark);
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: #ffffff;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            overflow: hidden;
+            padding-bottom: 30px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 25px 15px;
+            text-align: center;
+            border-bottom: 4px solid var(--accent);
+        }
+
+        .header h1 { font-size: 24px; font-weight: bold; }
+        .header p { font-size: 13px; opacity: 0.8; margin-top: 6px; }
+
+        .apps-list {
+            padding: 20px;
+        }
+
+        .no-apps {
+            text-align: center;
+            color: #7f8c8d;
+            font-size: 14px;
+            padding: 30px;
+        }
+
+        .app-item-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--light);
+            border: 2px solid #e2e8f0;
+            padding: 16px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: 0.2s ease-in-out;
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .app-item-card:hover {
+            border-color: var(--secondary);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(42, 82, 152, 0.1);
+        }
+
+        .app-info h3 {
+            font-size: 16px;
+            color: var(--primary);
+            margin-bottom: 4px;
+        }
+
+        .app-info span {
+            font-size: 11px;
+            color: #7f8c8d;
+            background: #e2e8f0;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .download-icon-btn {
+            background: var(--accent);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .admin-zone-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            padding: 15px;
+        }
+
+        .admin-modal {
+            background: white;
+            width: 100%;
+            max-width: 450px;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.3);
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 15px;
+            border-bottom: 2px solid var(--light);
+            padding-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .close-btn { cursor: pointer; color: var(--danger); font-weight: bold; }
+
+        .input-group {
+            margin-bottom: 12px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .input-group input:focus { border-color: var(--secondary); }
+
+        .submit-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px;
+            width: 100%;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .admin-apps-manage-list {
+            margin-top: 15px;
+            max-height: 180px;
+            overflow-y: auto;
+            border-top: 1px dashed #cbd5e1;
+            padding-top: 10px;
+        }
+
+        .manage-item {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            padding: 6px 0;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .delete-btn {
+            color: var(--danger);
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .secret-admin-trigger {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            font-size: 11px;
+            color: #94a3b8;
+            text-decoration: none;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>🚀 منصة تحميل تطبيقات Amr Group</h1>
+        <p>جميع التطبيقات الرسمية والموثوقة المشروحة في السلسلة في مكان واحد</p>
+    </div>
+
+    <div class="apps-list" id="appsContainer">
+        <div class="no-apps">جاري تحميل قائمة التطبيقات الحصرية...</div>
+    </div>
+
+    <div class="secret-admin-trigger" onclick="openAdminPanel()">🔒 تسجيل دخول الإدارة (Amr)</div>
+</div>
+
+<div class="admin-zone-overlay" id="adminOverlay">
+    <div class="admin-modal">
+        <div class="modal-title">
+            <span>🛠️ لوحة تحكم المدير المسؤول</span>
+            <span class="close-btn" onclick="closeAdminPanel()">✕</span>
+        </div>
+        
+        <div class="input-group">
+            <label>📱 اسم التطبيق الجديد:</label>
+            <input type="text" id="appNameInput" placeholder="مثال: تطبيق ديونك في جيبك">
+        </div>
+
+        <div class="input-group">
+            <label>🔗 رابط التحميل المباشر (MediaFire / Mega):</label>
+            <input type="url" id="appLinkInput" placeholder="https://...">
+        </div>
+
+        <button class="submit-btn" onclick="addNewAppToDatabase()">🚀 نشر وتثبيت الرابط فوراً</button>
+
+        <div class="admin-apps-manage-list" id="adminManageList"></div>
+    </div>
+</div>
+
+<script>
+    // 🔗 تم ربط قاعدة بيانات Firebase الخاصة بك هنا مباشرة
+    const firebaseConfig = {
+        databaseURL: "https://amr1-a9154-default-rtdb.firebaseio.com/"
+    };
+    
+    // تشغيل الفايربيز للـ Database فقط بدون الحاجة لباقي الإعدادات
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+
+    let isAdminAuthenticated = false;
+
+    // 🔒 الدخول بباسوردك الخاص 15102009
+    function openAdminPanel() {
+        if (!isAdminAuthenticated) {
+            let passwordCheck = prompt("الرجاء إدخال الرقم السري لـ المهندس عمرو للدخول:");
+            if (passwordCheck === "15102009") {
+                isAdminAuthenticated = true;
+                document.getElementById('adminOverlay').style.display = 'flex';
+                renderAdminManagementList();
+            } else {
+                alert("❌ عذراً الرقم السري خاطئ! غير مصرح لك بالدخول.");
+            }
+        } else {
+            document.getElementById('adminOverlay').style.display = 'flex';
+            renderAdminManagementList();
+        }
+    }
+
+    function closeAdminPanel() {
+        document.getElementById('adminOverlay').style.display = 'none';
+    }
+
+    // 📥 جلب البيانات وعرضها مرتبة من الأحدث للأقدم تلقائياً
+    database.ref('applications').on('value', (snapshot) => {
+        const appsContainer = document.getElementById('appsContainer');
+        appsContainer.innerHTML = '';
+        
+        if (!snapshot.exists()) {
+            appsContainer.innerHTML = '<div class="no-apps">💡 لا توجد تطبيقات مرفوعة حالياً، تابع السلسلة بانتظام!</div>';
+            return;
+        }
+
+        let appsArray = [];
+        snapshot.forEach((childSnapshot) => {
+            appsArray.push({
+                id: childSnapshot.key,
+                name: childSnapshot.val().name,
+                link: childSnapshot.val().link,
+                timestamp: childSnapshot.val().timestamp || 0
+            });
+        });
+
+        // ترتيب تنازلي (الأحدث فوق)
+        appsArray.sort((a, b) => b.timestamp - a.timestamp);
+
+        appsArray.forEach((app) => {
+            const card = document.createElement('a');
+            card.className = 'app-item-card';
+            card.href = app.link;
+            card.target = '_blank';
+            card.innerHTML = `
+                <div class="app-info">
+                    <h3>${app.name}</h3>
+                    <span>نسخة APK جاهزة وموثوقة 🟢</span>
+                </div>
+                <div class="download-icon-btn">تحميل مباشر 📥</div>
+            `;
+            appsContainer.appendChild(card);
+        });
+
+        if (isAdminAuthenticated) {
+            renderAdminManagementList(appsArray);
+        }
+    });
+
+    // 🚀 إضافة التطبيق الجديد
+    function addNewAppToDatabase() {
+        const name = document.getElementById('appNameInput').value.trim();
+        const link = document.getElementById('appLinkInput').value.trim();
+
+        if (name === '' || link === '') {
+            alert("❌ فضلاً املأ الخانات واكتب اسم التطبيق ورابطه بشكل صحيح.");
+            return;
+        }
+
+        database.ref('applications').push({
+            name: name,
+            link: link,
+            timestamp: Date.now()
+        }).then(() => {
+            document.getElementById('appNameInput').value = '';
+            document.getElementById('appLinkInput').value = '';
+            alert("✅ تم نشر وتثبيت التطبيق بنجاح في واجهة المتابعين!");
+        }).catch((error) => {
+            alert("❌ فشل الاتصال بقاعدة البيانات، تأكد من إعدادات الـ Rules في الفايربيز: " + error.message);
+        });
+    }
+
+    // 🛠️ لوحة الإدارة
+    function renderAdminManagementList(customArray = null) {
+        const manageList = document.getElementById('adminManageList');
+        manageList.innerHTML = '<h4>حذف التطبيقات الحالية:</h4>';
+
+        if (customArray) {
+            buildManageRows(customArray);
+        } else {
+            database.ref('applications').once('value', (snapshot) => {
+                let appsArray = [];
+                snapshot.forEach((childSnapshot) => {
+                    appsArray.push({
+                        id: childSnapshot.key,
+                        name: childSnapshot.val().name
+                    });
+                });
+                buildManageRows(appsArray);
+            });
+        }
+    }
+
+    function buildManageRows(array) {
+        const manageList = document.getElementById('adminManageList');
+        array.forEach((app) => {
+            const row = document.createElement('div');
+            row.className = 'manage-item';
+            row.innerHTML = `
+                <span>${app.name}</span>
+                <span class="delete-btn" onclick="deleteAppFromDatabase('${app.id}')">حذف 🗑️</span>
+            `;
+            manageList.appendChild(row);
+        });
+    }
+
+    // 🗑️ دالة حذف أي رابط
+    function deleteAppFromDatabase(id) {
+        if (confirm("هل أنت متأكد تماماً من رغبتك في حذف هذا التطبيق من الموقع؟")) {
+            database.ref('applications/' + id).remove().then(() => {
+                alert("🗑️ تم حذف الرابط بنجاح.");
+            });
+        }
+    }
+</script>
+
+</body>
+</html>
